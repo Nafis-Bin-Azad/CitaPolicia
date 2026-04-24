@@ -22,6 +22,60 @@ if sys.platform == "win32":
         pass
 
 # =============================================================================
+# SINGLE INSTANCE CHECK
+# =============================================================================
+
+LOCK_FILE = 'appointment_finder.lock'
+
+def check_single_instance():
+    """Ensure only one instance of the script is running"""
+    if os.path.exists(LOCK_FILE):
+        try:
+            with open(LOCK_FILE, 'r') as f:
+                old_pid = int(f.read().strip())
+            
+            # Check if process is still running (simple check without psutil)
+            try:
+                # On Windows, check if process exists
+                if sys.platform == "win32":
+                    result = subprocess.run(['tasklist', '/FI', f'PID eq {old_pid}'], 
+                                          capture_output=True, text=True, timeout=2)
+                    if str(old_pid) in result.stdout:
+                        print(f"❌ Another instance is already running (PID: {old_pid})")
+                        print("   Please stop the other instance first or delete appointment_finder.lock")
+                        return False
+                else:
+                    # On Linux/Mac, check /proc
+                    if os.path.exists(f'/proc/{old_pid}'):
+                        print(f"❌ Another instance is already running (PID: {old_pid})")
+                        print("   Please stop the other instance first or delete appointment_finder.lock")
+                        return False
+            except:
+                pass
+            
+            # Old process not running, clean up lock file
+            os.remove(LOCK_FILE)
+        except:
+            pass
+    
+    # Create lock file with current PID
+    try:
+        with open(LOCK_FILE, 'w') as f:
+            f.write(str(os.getpid()))
+        return True
+    except Exception as e:
+        print(f"⚠️  Could not create lock file: {e}")
+        return True  # Continue anyway
+
+def cleanup_lock_file():
+    """Remove lock file on exit"""
+    try:
+        if os.path.exists(LOCK_FILE):
+            os.remove(LOCK_FILE)
+    except:
+        pass
+
+# =============================================================================
 # AUTO-INSTALL DEPENDENCIES
 # =============================================================================
 
@@ -350,7 +404,6 @@ LOG_FILE = 'appointment_finder.log'
 
 # Browser settings
 HEADLESS_MODE = False  # Set to True to run in background
-BROWSER_RESTART_ON_ERROR = True  # Restart browser after errors
 
 # =============================================================================
 # HELPER FUNCTIONS
@@ -727,11 +780,20 @@ async def main():
         
         log(f"\n🔄 Starting continuous monitoring\n")
         
+        # Create persistent browser context (reused across all attempts)
+        context = None
+        page = None
+        
+        try:
+            context = await create_fresh_context(browser)
+            page = await context.new_page()
+            log("🆕 Browser context created")
+        except Exception as e:
+            log(f"❌ Could not create browser context: {e}")
+            return
+        
         # Main retry loop
         while True:
-            context = None
-            page = None
-            
             try:
                 # Check if browser is still connected
                 try:
@@ -743,6 +805,10 @@ async def main():
                     try:
                         browser = await p.chromium.connect_over_cdp("http://127.0.0.1:9222")
                         log("✓ Reconnected to browser")
+                        # Recreate context after reconnect
+                        context = await create_fresh_context(browser)
+                        page = await context.new_page()
+                        log("🆕 Browser context recreated")
                     except Exception as reconnect_error:
                         log(f"❌ Could not reconnect: {reconnect_error}")
                         log("💡 Please restart the script")
@@ -758,12 +824,7 @@ async def main():
                 if attempt_count % 50 == 0:
                     log_progress()
                 
-                log(f"\n🔍 Attempt #{attempt_count} - Starting fresh incognito session...")
-                
-                # Create fresh incognito context
-                context = await create_fresh_context(browser)
-                page = await context.new_page()
-                log("🆕 Fresh browser context created")
+                log(f"\n🔍 Attempt #{attempt_count} - Checking for appointments...")
                 
                 # STEP 1: Navigate to landing page
                 log("🌐 Navigating to landing page...")
@@ -779,7 +840,6 @@ async def main():
                 log(f"📍 URL: {page.url}")
                 
                 if await check_for_blocking(page):
-                    await close_and_restart_context(context, page)
                     continue
                 
                 # STEP 2: Click "Acceder al Procedimiento"
@@ -794,7 +854,6 @@ async def main():
                     raise Exception("Submit button not found")
                 
                 if await check_for_blocking(page):
-                    await close_and_restart_context(context, page)
                     continue
                 
                 # STEP 3: Select Madrid
@@ -819,7 +878,6 @@ async def main():
                     raise Exception("Province selector not found")
                 
                 if await check_for_blocking(page):
-                    await close_and_restart_context(context, page)
                     continue
                 
                 # STEP 4: Select office (if present)
@@ -1151,25 +1209,24 @@ async def main():
                         log("⏳ No appointments found yet")
                         log(f"📍 Current URL: {page.url}")
                 
-                # Successfully completed attempt - clean up context
-                await close_and_restart_context(context, page)
+                # Successfully completed attempt - continue to next round
                 
             except Exception as e:
                 log(f"❌ Error: {e}")
                 
-                if BROWSER_RESTART_ON_ERROR:
-                    log("🔄 Closing browser context and restarting with fresh session...")
-                    await close_and_restart_context(context, page)
-                
                 # Wait before retry
-                log(f"⏸️  Waiting 30 seconds before retry...")
-                await asyncio.sleep(30)
+                log(f"⏸️  Waiting 10 seconds before retry...")
+                await asyncio.sleep(10)
 
 # =============================================================================
 # RUN
 # =============================================================================
 
 if __name__ == "__main__":
+    # Check for single instance
+    if not check_single_instance():
+        sys.exit(1)
+    
     try:
         asyncio.run(main())
     except KeyboardInterrupt:
@@ -1177,6 +1234,7 @@ if __name__ == "__main__":
     except Exception as e:
         log(f"\n\n❌ Fatal error: {e}")
     finally:
+        cleanup_lock_file()
         if log_file_handle:
             log(f"{'=' * 80}")
             log(f"SESSION ENDED")
