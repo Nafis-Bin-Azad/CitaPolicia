@@ -470,3 +470,43 @@
 [2026-04-24 11:15:44] 
 🔍 Attempt #16 - Checking for appointments...
 [2026-04-24 11:15:44] 🌐 Navigating to landing page...
+[2026-04-24 11:16:05] 📄 Page detected: landing
+[2026-04-24 11:16:05] 📍 URL: https://sede.administracionespublicas.gob.es/pagina/index/directorio/icpplus
+[2026-04-24 11:16:07] ✓ Clicked 'Acceder al Procedimiento'
+[2026-04-24 11:16:09] ✓ Page loaded
+[2026-04-24 11:16:12] 📄 Page detected: province_selection
+[2026-04-24 11:16:13] Selecting provincia: Madrid
+[2026-04-24 11:16:16] ✓ Clicked Aceptar to submit province selection
+[2026-04-24 11:16:17] ✓ Page loaded
+[2026-04-24 11:16:19] 📄 Page detected: office_selection
+[2026-04-24 11:16:20] Selecting office: Cualquier oficina
+[2026-04-24 11:16:26] 📄 Page detected: office_selection
+[2026-04-24 11:16:27] Selecting operation 4010
+[2026-04-24 11:16:27] ✓ Selected operation 4010
+[2026-04-24 11:16:29] ✓ Clicked Aceptar
+[2026-04-24 11:16:31] ✓ Page loaded
+[2026-04-24 11:16:33] ✓ Clicked Entrar
+[2026-04-24 11:16:37] 📄 Page detected: form_entry
+[2026-04-24 11:16:42] ✓ Entered NIE
+[2026-04-24 11:16:46] ✓ Entered name
+[2026-04-24 11:16:48] ✓ Selected country
+[2026-04-24 11:16:51] ✓ Clicked Enviar
+[2026-04-24 11:16:53] ✓ Page loaded
+[2026-04-24 11:16:56] ✓ Clicked Solicitar Cita
+[2026-04-24 11:16:58] ✓ Page loaded
+[2026-04-24 11:17:00] 📄 Page detected: no_appointments
+[2026-04-24 11:17:00] ❌ No appointments available
+[2026-04-24 11:17:00] ⏸️  Waiting 10 seconds before next round...
+[2026-04-24 11:17:10] 
+🔍 Attempt #17 - Checking for appointments...
+[2026-04-24 11:17:10] 🌐 Navigating to landing page...
+[2026-04-24 11:17:11] 📄 Page detected: landing
+[2026-04-24 11:17:11] 📍 URL: https://sede.administracionespublicas.gob.es/pagina/index/directorio/icpplus
+[2026-04-24 11:17:13] ✓ Clicked 'Acceder al Procedimiento'
+[2026-04-24 11:17:14] 
+
+👋 Stopped by user
+[2026-04-24 11:17:14] ================================================================================
+[2026-04-24 11:17:14] SESSION ENDED
+[2026-04-24 11:17:14] ================================================================================
+
